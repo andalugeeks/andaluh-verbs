@@ -1,13 +1,9 @@
 import json
 import logging
-import os
-import sys
-import urllib.parse
 import andaluh
 import verbecc
 
 logging.getLogger('verbecc').setLevel(logging.WARNING)
-
 
 verbo_mappings = {
     '-abahâh': 'abajâh',
@@ -162,7 +158,7 @@ verbo_mappings = {
     'çonreîh': 'Sonreîh',
     'contahiâh': 'Contagiâh',
     'contorçerçe': 'contorcerçe',
-    "contra'rgumentâh": "contra'rgumentâh", 
+    "contra'rgumentâh": "contra'rgumentâh",
     'contraaçêh': 'contrahaçêh',
     'çoñâh': 'Soñâh',
     'çopâh': 'zopâh',
@@ -189,7 +185,7 @@ verbo_mappings = {
     'deçaçîh': 'desasîh',
     'deçapareçêh': 'desaparecêh',
     'dêççeñîh': 'desceñîh',
-    'dêccohonarçe': 'dêccojonarçe',
+    'deccohonarçe': 'deccojonarçe',
     'dêccolorîh': 'descolorâh',
     'dêcconhêttionâh': 'dêcconjestionâh',
     'deçêmmoeçêh': 'deçêmmoecêh',
@@ -767,133 +763,3 @@ class Conjugador:
 
         self.conjugaciones_an = vebo_conjugado2['an_es']
         return self.conjugaciones_an
-
-
-def get_request_params():
-    q = None
-    t = None
-    m = None
-    if 'REQUEST_METHOD' in os.environ:
-        # Parse query string for CGI mode
-        query_string = os.environ.get('QUERY_STRING', '')
-        params = urllib.parse.parse_qs(query_string)
-        q = params.get('q', [''])[0]
-        t = params.get('t', [None])[0]
-        m = params.get('m', [None])[0]
-    else:
-        import argparse
-        parser = argparse.ArgumentParser(description='Conjugador Andaluz')
-        parser.add_argument('--q', help='Verbo a conjugar', required=True)
-        parser.add_argument('--t', help='Tiempo verbal', default=None)
-        parser.add_argument('--m', help='Modo verbal', default=None)
-        args = parser.parse_args()
-        q = args.q
-        t = args.t
-        m = args.m
-    return q, t, m
-
-
-def output_json(data):
-    body = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=False)
-    if 'REQUEST_METHOD' in os.environ:
-        print('Content-Type: application/json; charset=utf-8')
-        print()
-    sys.stdout.write(body)
-
-
-def main():
-    request_q, request_t, request_m = get_request_params()
-    request_q = request_q.lower()
-    request_q = replace_first_x_letter(request_q)
-    request_q = replace_first_h_letter(replace_uppercase_accent(request_q))
-    verbo = verbo_mappings.get(request_q, request_q)
-    verbo = replace_ending(verbo)
-
-    conjugador = Conjugador(verbo)
-    conjugaciones = conjugador.conjugate()
-
-    if verbo in {'koncernîh', 'konflijîh', 'enkoñar', 'enkoñarçe', 'kañeâh'}:
-        conjugaciones = replace_letter_k(conjugaciones)
-    if verbo in {'%manîh', '%encanâh', '%empedeznîh', '%translucîh'}:
-        conjugaciones = replace_percent_symbol(conjugaciones)
-
-    if verbo.lower() == 'aferrâh':
-        conjugaciones['indicatibo']['preçente']['yo'] = 'aferro'
-        conjugaciones['indicatibo']['preçente']['tú'] = 'aferrâ'
-        conjugaciones['indicatibo']['preçente']['ûtté'] = 'aferrâ'
-        conjugaciones['indicatibo']['preçente']['él / eya'] = 'aferra'
-        conjugaciones['indicatibo']['preçente']['eyô, eyâ'] = 'aferran'
-        conjugaciones['çûhhuntibo']['preçente']['yo'] = 'aferre'
-        conjugaciones['çûhhuntibo']['preçente']['tú'] = 'aferrê'
-        conjugaciones['çûhhuntibo']['preçente']['ûtté'] = 'aferre'
-        conjugaciones['çûhhuntibo']['preçente']['él / eya'] = 'aferre'
-        conjugaciones['çûhhuntibo']['preçente']['eyô, eyâ'] = 'aferren'
-
-    if verbo.lower() == 'aterrâh':
-        conjugaciones['indicatibo']['preçente']['yo'] = 'aterro'
-        conjugaciones['indicatibo']['preçente']['tú'] = 'aterrâ'
-        conjugaciones['indicatibo']['preçente']['ûtté'] = 'aterra'
-        conjugaciones['indicatibo']['preçente']['él / eya'] = 'aterra'
-        conjugaciones['indicatibo']['preçente']['eyô, eyâ'] = 'aterran'
-        conjugaciones['çûhhuntibo']['preçente']['yo'] = 'aterre'
-        conjugaciones['çûhhuntibo']['preçente']['tú'] = 'aterrê'
-        conjugaciones['çûhhuntibo']['preçente']['ûtté'] = 'aferre'
-        conjugaciones['çûhhuntibo']['preçente']['él / eya'] = 'aterre'
-        conjugaciones['çûhhuntibo']['preçente']['eyô, eyâ'] = 'aterren'
-        conjugaciones['imperatibo']['afirmatibo']['tú'] = 'aterra'
-        conjugaciones['imperatibo']['afirmatibo']['ûtté'] = 'aterre'
-        conjugaciones['imperatibo']['negatibo']['tú'] = 'aterre'
-        conjugaciones['imperatibo']['negatibo']['ûtté'] = 'aterre'
-
-    if verbo.lower() == 'peîh':
-        conjugaciones['indicatibo']['preçente']['yo'] = 'pío'
-        conjugaciones['indicatibo']['preçente']['tú'] = 'píê'
-        conjugaciones['indicatibo']['preçente']['ûtté'] = 'píe'
-        conjugaciones['indicatibo']['preçente']['él / eya'] = 'píe'
-        conjugaciones['indicatibo']['preçente']['eyô, eyâ'] = 'píen'
-        conjugaciones['çûhhuntibo']['preçente']['yo'] = 'pía'
-        conjugaciones['çûhhuntibo']['preçente']['tú'] = 'píâ'
-        conjugaciones['çûhhuntibo']['preçente']['ûtté'] = 'pía'
-        conjugaciones['çûhhuntibo']['preçente']['él / eya'] = 'pía'
-        conjugaciones['çûhhuntibo']['preçente']['eyô, eyâ'] = 'pían'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['yo'] = 'piera'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['tú'] = 'pierâ'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['ûtté'] = 'piera'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['él / eya'] = 'piera'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['noçotrô, noçotrâ'] = 'piéramô'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['boçotrô, boçotrâ'] = 'pieraî'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['ûttedê'] = 'pieraî'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-1']['eyô, eyâ'] = 'pieran'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['yo'] = 'pieçe'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['tú'] = 'pieçê'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['ûtté'] = 'pieçe'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['él / eya'] = 'pieçe'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['noçotrô, noçotrâ'] = 'piéçemô'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['boçotrô, boçotrâ'] = 'pieçeî'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['ûttedê'] = 'pieçeî'
-        conjugaciones['çûhhuntibo']['pretérito-imperfêtto-2']['eyô, eyâ'] = 'pieçen'
-        conjugaciones['çûhhuntibo']['futuro']['yo'] = 'piere'
-        conjugaciones['çûhhuntibo']['futuro']['tú'] = 'pierê'
-        conjugaciones['çûhhuntibo']['futuro']['ûtté'] = 'piere'
-        conjugaciones['çûhhuntibo']['futuro']['él / eya'] = 'piere'
-        conjugaciones['çûhhuntibo']['futuro']['noçotrô, noçotrâ'] = 'piéremô'
-        conjugaciones['çûhhuntibo']['futuro']['boçotrô, boçotrâ'] = 'piereî'
-        conjugaciones['çûhhuntibo']['futuro']['ûttedê'] = 'piereî'
-        conjugaciones['çûhhuntibo']['futuro']['eyô, eyâ'] = 'pieren'
-
-    if request_t and request_m:
-        singular = []
-        if request_m == 'infinitibo':
-            singular = [conjugaciones['infinitibo'][0]]
-            output_json(singular)
-            return
-        for key, value in conjugaciones[request_m][request_t].items():
-            singular.append({request_t: value})
-        output_json(singular)
-        return
-
-    output_json(conjugaciones)
-
-
-if __name__ == '__main__':
-    main()

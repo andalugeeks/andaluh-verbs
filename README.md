@@ -1,154 +1,126 @@
-# 🇪🇸➡️🇦🇳 Conjugador Andaluz PHP
+# Verb Conjugator in Andalûh EPA
 
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-8892BF.svg)](https://www.php.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-Un script PHP que conjuga verbos del español y los translitera a una propuesta de Estándar Andaluz (EPA) utilizando la librería `andaluh/andaluh-epa` y un servicio externo para la conjugación base en español.
+This project conjugates verbs in Spanish (`-ar`, `-er`, `-ir`) to conjugations in Andalûh EPA (Êttandâ pal Andalûh) (`-âh`, `-êh`, `-îh`). Also conjugates Andalûh EPA verbs directly.
 
 ---
 
-## ✨ Características Principales
+## Description
 
-*   **Conjugación Verbal:** Toma un verbo en infinitivo (en español estándar o con terminaciones andaluzas como `-âh`, `-êh`, `-îh`) y obtiene sus conjugaciones en español.
-*   **Transliteración a EPA:** Convierte las conjugaciones obtenidas al estándar EPA propuesto.
-*   **Mapeo y Normalización:** Incluye un extenso mapeo (`$verboMappings`) y funciones (`replaceEnding`, etc.) para manejar variantes y normalizar verbos de entrada antes de la conjugación.
-*   **API Simple:** Expone la funcionalidad a través de una petición HTTP GET.
-*   **Filtrado:** Permite opcionalmente solicitar solo un tiempo (`t`) y modo (`m`) verbal específico.
-*   **Correcciones Específicas:** Aplica ajustes post-conjugación para ciertos verbos o casos particulares.
+The **Andalusian varieties of [Spanish]** (Spanish: *andalûh*; Andalusian) are spoken in Andalusia, Ceuta, Melilla, and Gibraltar. They include perhaps the most distinct of the southern variants of peninsular Spanish, differing in many respects from northern varieties, and also from Standard Spanish. Further info: https://en.wikipedia.org/wiki/Andalusian_Spanish.
+
+This package introduces transliteration functions to convert *español* (spanish) spelling to andaluz. As there's no official or standard andaluz spelling, andaluh-py is adopting the **EPA proposal (Er Prinzipito Andaluh)**. Further info: https://andaluhepa.wordpress.com. Other andaluz spelling proposals are planned to be added as well.
 
 ---
 
-## ⚙️ Requisitos Previos
+## ✨ Main Features
 
-*   **PHP:** Versión 7.4 o superior recomendada.
-*   **Extensiones PHP:**
-    *   `curl`: Para realizar peticiones HTTP al servicio de conjugación.
-    *   `json`: Para manejar las respuestas JSON (generalmente habilitada por defecto).
-*   **Composer:** Para gestionar las dependencias PHP.
-*   **Docker:** Para ejecutar el servicio de conjugación `verbecc-svc`.
-*   **Servicio `verbecc-svc` en ejecución:** Una instancia del servicio [bretttolbert/verbecc-svc](https://github.com/bretttolbert/verbecc-svc) debe estar accesible.
+*   **Conjugation in Python:** Uses `verbecc` library directly as underlying spanish verbs conjugation library.
+*   **Transliteration to EPA:** Uses `andaluh` to transliterate from Spanish orthography to the Andalûh EPA proposal.
+*   **Handling of irregularities:** Applies specific normalizations and corrections for irregular and regular verbs with special endings and particular pronouns.
 
 ---
 
-## 🚀 Instalación y Configuración
+## ⚙️ Prerequisites
 
-1.  **Clonar el Repositorio:**
+*   **Python 3.12 or higher**
+*   **Virtualenv recommended**
+
+---
+
+## 🚀 Installation and Setup
+
+1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/kuasarx/conjugador
-    cd <NOMBRE_DEL_DIRECTORIO>
+    git clone https://github.com/andalugeeks/andaluh-verbs
+    cd andaluh-verbs
     ```
 
-2.  **Instalar Dependencias PHP:**
+2.  **Create and activate the virtual environment:**
     ```bash
-    composer install
+    python3 -m venv .venv
+    source .venv/bin/activate
     ```
-    Esto descargará la librería `andaluh/andaluh-epa` y configurará el autoload.
 
-3.  **🐳 Ejecutar el Servicio `verbecc-svc` con Docker:**
-    Este script depende de un servicio externo (`verbecc-svc`) para obtener las conjugaciones base en español. Puedes ejecutarlo fácilmente usando Docker:
-
+3.  **Install dependencies:**
     ```bash
-    docker run -d --name conjugador-servicio -p 32771:8080 bretttolbert/verbecc-svc:latest
+    pip install -r requirements.txt
     ```
-    *   `-d`: Ejecuta el contenedor en segundo plano (detached).
-    *   `--name conjugador-servicio`: Asigna un nombre al contenedor para fácil referencia.
-    *   `-p 32771:8080`: Mapea el puerto `8080` del contenedor (donde escucha `verbecc-svc`) al puerto `32771` de tu máquina host.
 
-4.  **🚨 ¡Importante! Actualizar la URL del Servicio en el Código:**
-    El código PHP tiene hardcodeada la URL `http://192.168.0.84:32771`. Debes cambiarla para que apunte a donde está corriendo tu contenedor Docker.
+4.  **Install the package in editable mode (optional):**
+    ```bash
+    pip install -e .
+    ```
 
-    *   **Si Docker corre en la misma máquina donde ejecutas PHP:** Probablemente puedas usar `localhost` o `127.0.0.1`.
-    *   **Si Docker corre en otra máquina:** Usa la IP de esa máquina.
-
-    Modifica la siguiente línea dentro de la clase `Conjugador`, método `get_conjugaciones`:
-
-    ```php
-    // Dentro del método get_conjugaciones()
-    // CAMBIA ESTA LÍNEA:
-    // $url = "http://192.168.0.84:32771/conjugate/es/".urlencode($this->verbo);
-    // POR ESTA (si Docker está en la misma máquina):
-    $url = "http://localhost:32771/conjugate/es/".urlencode($this->verbo);
-    // O usa la IP correcta si Docker está en otra máquina.
+5.  **Verify the installation:**
+    ```bash
+    python3 run_andaluh_verbs.py --q "jocifar"
     ```
 
 ---
 
-## 💡 Uso
+## 💡 Usage
 
-Para usar el conjugador, necesitas ejecutar el script PHP a través de un servidor web (como Apache o Nginx con PHP-FPM) o usando el servidor web incorporado de PHP para pruebas:
+### Run from the terminal
 
 ```bash
-php -S localhost:8000
+python3 run_andaluh_verbs.py --q "jocifar"
 ```
 
-Luego, realiza una petición GET al script, pasando el verbo a conjugar en el parámetro `q`.
+### Run as a package
 
-**Ejemplos:**
+```bash
+python3 -m andaluh_verbs --q "jocifar"
+```
 
-*   **Conjugar "hablâh":**
-    ```
-    http://localhost:8000/conhugaôh.php?q=hablâh
-    ```
-    (Asumiendo que tu archivo se llama `conhugaôh.php`)
+### Run as installed command
 
-*   **Conjugar "comêh":**
-    ```
-    http://localhost:8000/conhugaôh.php?q=comêh
-    ```
+```bash
+andaluh-verbs --q "jocifar"
+```
 
-*   **Conjugar "bîbbîh":**
-    ```
-    http://localhost:8000/conhugaôh.php?q=bîbbîh
-    ```
+### Use as a library from Python
 
-*   **Conjugar "çêh" (verbo 'ser'):**
-    ```
-    http://localhost:8000/conhugaôh.php?q=çêh
-    ```
+```python
+from andaluh_verbs import Conjugador
 
-*   **Obtener solo el presente de indicativo de "açêh" (verbo 'hacer'):**
-    *(Nota: Los parámetros `m` (modo) y `t` (tiempo) deben usar las claves transliteradas devueltas por la API)*
-    ```
-    http://localhost:8000/conhugaôh.php?q=açêh&m=indicatibo&t=preçente
-    ```
+conj = Conjugador('jocifar')
+result = conj.conjugate()
+print(result)
+```
 
-*   **Obtener solo el infinitivo de "paçâh" (verbo 'pasar'):**
-    ```
-    http://localhost:8000/conhugaôh.php?q=paçâh&m=infinitibo
-    ```
+### Parameters
 
-**Respuesta:**
-El script devolverá una estructura JSON con las conjugaciones transliteradas al estándar EPA. Si se especifican `m` y `t`, la respuesta se filtrará a ese modo y tiempo específicos.
+*   `--q`: verb to conjugate (required)
+
+Example:
+
+```bash
+python3 run_andaluh_verbs.py --q "jocifar"
+```
 
 ---
 
-## 📄 Estructura del Código
+## 📄 Code Structure
 
-*   **`Conjugador` (Clase Principal):**
-    *   `__construct($verbo)`: Inicializa el objeto, normaliza el verbo de entrada y obtiene las conjugaciones base.
-    *   `partialTranscribtion($verbo)`: Convierte terminaciones como `-âh` a `-ar`.
-    *   `get_conjugaciones()`: Realiza la llamada cURL al servicio `verbecc-svc` para obtener las conjugaciones en español.
-    *   `translate_array($arr)`: Helper para transliterar los elementos de un array usando `AndaluhEpa`.
-    *   `conjugate()`: Orquesta la transliteración de las conjugaciones españolas al formato EPA, manejando pronombres y estructuras específicas.
-*   **`$verboMappings` (Array):** Un diccionario para mapear formas verbales de entrada específicas a su infinitivo estándar o forma base antes de la conjugación.
-*   **Funciones de Reemplazo (`replaceEnding`, `replaceFirst_H_Letter`, etc.):** Aplican reglas de sustitución de cadenas para normalizar o corregir la forma del verbo antes o después de la conjugación.
-*   **Lógica Principal (Fuera de la clase):**
-    *   Procesa el parámetro `$_REQUEST['q']`.
-    *   Aplica mapeos y reemplazos iniciales.
-    *   Instancia `Conjugador`.
-    *   Obtiene las conjugaciones (`conjugate()`).
-    *   Aplica correcciones post-conjugación.
-    *   Devuelve el resultado en formato JSON, aplicando filtros si `$_REQUEST['t']` y `$_REQUEST['m']` están presentes.
+*   **`run_andaluh_verbs.py`**
+    *   Executable script that takes the verb from `--q`.
+    *   Loads the logic from `andaluh_verbs.cli` and exposes CLI behavior.
+*   **`andaluh_verbs/`**
+    *   `andaluh_verbs/core.py`: centralizes the `Conjugador` class, verb corrections, and form mapping.
+    *   `andaluh_verbs/cli.py`: defines the program entry, parameter parsing, and JSON output.
+    *   `andaluh_verbs/__main__.py`: allows running the package with `python3 -m andaluh_verbs`.
+*   **`requirements.txt`**
+    *   Lists the necessary dependencies: `andaluh` and `verbecc`.
 
 ---
 
-## 🔗 Dependencias
+## 🔗 Dependencies
 
-*   **[andaluh/andaluh-epa](https://github.com/andaluh/andaluh-epa):** Librería PHP para la transliteración al estándar EPA.
-*   **[bretttolbert/verbecc-svc](https://github.com/bretttolbert/verbecc-svc):** Servicio web (ejecutable con Docker) que proporciona las conjugaciones verbales base en español.
+*   `andaluh-py @ https://github.com/andalugeeks/andaluh-py`
+*   `verbecc @ git+https://github.com/bretttolbert/verbecc.git`
 
 ---
 
-## Licencia
+## License
 
-Este proyecto se distribuye bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles (si existe) o consultar [MIT License](https://opensource.org/licenses/MIT).
+Check the `LICENSE` file for more details.

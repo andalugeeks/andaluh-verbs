@@ -1,4 +1,5 @@
 verbecc.log
-.env
-.venv
+.env/
+.venv/
 __pycache__
+*.egg-info/

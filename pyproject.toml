@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "andaluh-verbs"
+version = "0.1.0"
+description = "Verb conjugator in Andalûh EPA using verbecc and andaluh."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "andaluh",
+    "verbecc @ git+https://github.com/bretttolbert/verbecc.git",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.scripts]
+andaluh-verbs = "andaluh_verbs.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/andalugeeks/conjugador"

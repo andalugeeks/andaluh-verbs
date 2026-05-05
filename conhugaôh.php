@@ -2,7 +2,7 @@
 error_reporting(E_ALL &~ E_NOTICE &~ E_DEPRECATED);
 error_reporting(1);
 require_once 'vendor/autoload.php';
-use Andaluh\AndaluhEpa;
+use Andaluh\Andaluh;
 
 class Conjugador {
     private $verbo;
@@ -45,34 +45,57 @@ class Conjugador {
     }
     // translate array
     private function translate_array($arr){
+        if (!is_array($arr)) {
+            return array();
+        }
         $result = array();
-        $andaluh = new AndaluhEpa();
+        $andaluh = new Andaluh();
         foreach($arr as $key => $value){
-            $tr = $andaluh->transliterate($value);
+            $tr = $andaluh->transliterate_Epa($value);
             array_push($result, $tr);
         }
         return $result;
     }
     private function get_conjugaciones(){
-        $url = "http://192.168.0.84:32771/conjugate/es/".urlencode($this->verbo);
-        //$url = urlencode($url);
-        $this->url = $url;
-        //echo $url; exit;
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        $response = curl_exec($ch);
-        $this->response = $response;
-        curl_close($ch);
-        $responseArray = json_decode($response, true);
-        $this->conjugaciones_es = $responseArray;
-        //print_r($response); exit;
+        $hosts = array('127.0.0.1', 'localhost', '192.168.0.84');
+        $this->response = false;
+        $this->conjugaciones_es = array();
+
+        foreach ($hosts as $host) {
+            $url = "http://{$host}:8000/conjugate/es/".urlencode($this->verbo);
+            $this->url = $url;
+
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($response !== false && $httpCode === 200) {
+                $decoded = json_decode($response, true);
+                if (json_last_error() === JSON_ERROR_NONE && isset($decoded['value']['moods'])) {
+                    $this->response = $response;
+                    $this->conjugaciones_es = $decoded;
+                    return;
+                }
+            }
+        }
     }
 
     public function conjugate(){
         // replace array
-        $andaluh = new AndaluhEpa();
+        $andaluh = new Andaluh();
         $data = $this->conjugaciones_es;
+        if (!isset($data['value']['moods']) || !is_array($data['value']['moods'])) {
+            return array(
+                'error' => 'Conjugation backend returned no valid data',
+                'source_url' => $this->url,
+                'response' => $this->response
+            );
+        }
         $vebo_conjugado = array(
             'infinitivo' => $data['value']['moods']['infinitivo']['infinitivo'],
             'indicativo' => $data['value']['moods']['indicativo'],
@@ -88,9 +111,9 @@ class Conjugador {
             'participo' => $data['value']['moods']['participo']['participo']
         );
         $vebo_conjugado2['an_es'] = array(
-            $andaluh->transliterate('infinitivo') => $this->translate_array($data['value']['moods']['infinitivo']['infinitivo']),
-            $andaluh->transliterate('gerundio') => $this->translate_array($data['value']['moods']['gerundio']['gerundio']),
-            $andaluh->transliterate('participo') => $this->translate_array($data['value']['moods']['participo']['participo'])
+            $andaluh->transliterate_Epa('infinitivo') => $this->translate_array($data['value']['moods']['infinitivo']['infinitivo']),
+            $andaluh->transliterate_Epa('gerundio') => $this->translate_array($data['value']['moods']['gerundio']['gerundio']),
+            $andaluh->transliterate_Epa('participo') => $this->translate_array($data['value']['moods']['participo']['participo'])
         );
         foreach($vebo_conjugado as $key => $value){
             // formas verbales: infinitivo, indicativo, etc...
@@ -102,20 +125,20 @@ class Conjugador {
                         switch($contador){
                             case 1:
                                 $vebo_conjugado2['es_es'][$key][$k]['tú'] = $tiempo;
-                                $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('tú')] = $andaluh->transliterate($tiempo);
+                                $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('tú')] = $andaluh->transliterate_Epa($tiempo);
                                 break;
                             case 2:
                                 $vebo_conjugado2['es_es'][$key][$k]['usted'] = $tiempo;
-                                $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('usted')] = $andaluh->transliterate($tiempo);
+                                $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('usted')] = $andaluh->transliterate_Epa($tiempo);
                                 break;
                             case 3:
                                 $vebo_conjugado2['es_es'][$key][$k]['nosotros, nosotras'] = $tiempo;
-                                $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('nosotros / nosotras')] = $andaluh->transliterate($tiempo);
+                                $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('nosotros / nosotras')] = $andaluh->transliterate_Epa($tiempo);
                                 break;
                             case 4:
                                 $vebo_conjugado2['es_es'][$key][$k]['vosotros, vosotras'] = $tiempo;
-                                $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('vosotros / vosotras')] = $andaluh->transliterate($tiempo);
-                                $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('ustedes')] = $andaluh->transliterate($tiempo);
+                                $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('vosotros / vosotras')] = $andaluh->transliterate_Epa($tiempo);
+                                $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('ustedes')] = $andaluh->transliterate_Epa($tiempo);
                                 break;
                             case 5:
                                 $vebo_conjugado2['es_es'][$key][$k]['ustedes'] = $tiempo;
@@ -140,31 +163,31 @@ class Conjugador {
                     switch($contador){
                         case 1:
                             $vebo_conjugado2['es_es'][$key][$k]['yo'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('yo')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('yo')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                         case 2:
                             $vebo_conjugado2['es_es'][$key][$k]['tú'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('tú')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('tú')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                         case 3:
                             $vebo_conjugado2['es_es'][$key][$k]['usted'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('usted')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('usted')] = $andaluh->transliterate_Epa($t[1]);
                             $vebo_conjugado2['es_es'][$key][$k]['él / ella'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('él / ella')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('él / ella')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                         case 4:
                             $vebo_conjugado2['es_es'][$key][$k]['nosotros, nosotras'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('nosotros, nosotras')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('nosotros, nosotras')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                         case 5:
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('vosotros, vosotras')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('vosotros, vosotras')] = $andaluh->transliterate_Epa($t[1]);
                             $vebo_conjugado2['es_es'][$key][$k]['vosotros / vosotras'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('ustedes')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('ustedes')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                         case 6:
                             $vebo_conjugado2['es_es'][$key][$k]['ustedes'] = $t[1];
                             $vebo_conjugado2['es_es'][$key][$k]['ellos / ellas'] = $t[1];
-                            $vebo_conjugado2['an_es'][$andaluh->transliterate($key)][$andaluh->transliterate($k)][$andaluh->transliterate('ellos, ellas')] = $andaluh->transliterate($t[1]);
+                            $vebo_conjugado2['an_es'][$andaluh->transliterate_Epa($key)][$andaluh->transliterate_Epa($k)][$andaluh->transliterate_Epa('ellos, ellas')] = $andaluh->transliterate_Epa($t[1]);
                             break;
                     }
 
@@ -778,6 +801,11 @@ function replacePercentSymbol(&$array) {
         }
     }
 }
+if (!isset($_REQUEST['q']) || trim($_REQUEST['q']) === '') {
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array('error' => 'Missing q parameter'));
+    exit;
+}
 $requestQ = strtolower($_REQUEST['q']);
 $requestQ = replaceFirst_X_Letter($requestQ);
 //echo $requestQ; exit;
@@ -796,6 +824,12 @@ if($verbo == 'koncernîh' || $verbo == 'konflijîh' || $verbo == 'enkoñar' || $
 }
 if($verbo == '%manîh' || $verbo == '%encanâh' || $verbo == '%empedeznîh' || $verbo == '%translucîh'){
     replacePercentSymbol($conjugaciones);
+}
+
+if (isset($conjugaciones['error'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($conjugaciones);
+    exit;
 }
 if(strtolower($verbo) == 'aferrâh'){
     $conjugaciones['indicatibo']['preçente']['yo'] = "aferro";
